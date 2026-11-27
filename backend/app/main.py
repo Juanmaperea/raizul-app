@@ -9,9 +9,13 @@ from app.api.v1 import api_v1_router
 from app.core.exceptions import (
     ProducerAlreadyExistsException,
     ProducerNotFoundException,
+    FarmAlreadyExistsException,
+    FarmNotFoundException,
     InvalidGeoJSONException,
     producer_already_exists_handler,
     producer_not_found_handler,
+    farm_already_exists_handler,
+    farm_not_found_handler,
     invalid_geojson_handler
 )
 
@@ -34,6 +38,8 @@ app.add_middleware(
 # Registrar Manejadores de Excepciones del Dominio
 app.add_exception_handler(ProducerAlreadyExistsException, producer_already_exists_handler)
 app.add_exception_handler(ProducerNotFoundException, producer_not_found_handler)
+app.add_exception_handler(FarmAlreadyExistsException, farm_already_exists_handler)
+app.add_exception_handler(FarmNotFoundException, farm_not_found_handler)
 app.add_exception_handler(InvalidGeoJSONException, invalid_geojson_handler)
 
 # Incluir el Router v1 de la API

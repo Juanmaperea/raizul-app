@@ -22,6 +22,22 @@ class ProducerNotFoundException(Exception):
         super().__init__(self.message)
 
 
+class FarmAlreadyExistsException(Exception):
+    """Excepción lanzada cuando un productor intenta registrar una segunda finca (Relación 1:1)."""
+    def __init__(self, producer_id: int):
+        self.producer_id = producer_id
+        self.message = f"MSG_ERR_003: El productor con ID {producer_id} ya tiene una finca registrada."
+        super().__init__(self.message)
+
+
+class FarmNotFoundException(Exception):
+    """Excepción lanzada cuando no existe una finca asociada al productor."""
+    def __init__(self, producer_id: int):
+        self.producer_id = producer_id
+        self.message = f"MSG_ERR_004: No se encontró ninguna finca asociada al productor con ID {producer_id}."
+        super().__init__(self.message)
+
+
 class InvalidGeoJSONException(Exception):
     """
     Excepción lanzada cuando un archivo o estructura GeoJSON falla alguna de las
@@ -43,6 +59,22 @@ async def producer_already_exists_handler(request: Request, exc: ProducerAlready
 
 async def producer_not_found_handler(request: Request, exc: ProducerNotFoundException) -> JSONResponse:
     """Manejador global para productor no encontrado (HTTP 404 Not Found)."""
+    return JSONResponse(
+        status_code=status.HTTP_404_NOT_FOUND,
+        content={"detail": exc.message}
+    )
+
+
+async def farm_already_exists_handler(request: Request, exc: FarmAlreadyExistsException) -> JSONResponse:
+    """Manejador global para finca duplicada en relación 1:1 (HTTP 409 Conflict)."""
+    return JSONResponse(
+        status_code=status.HTTP_409_CONFLICT,
+        content={"detail": exc.message}
+    )
+
+
+async def farm_not_found_handler(request: Request, exc: FarmNotFoundException) -> JSONResponse:
+    """Manejador global para finca no encontrada (HTTP 404 Not Found)."""
     return JSONResponse(
         status_code=status.HTTP_404_NOT_FOUND,
         content={"detail": exc.message}

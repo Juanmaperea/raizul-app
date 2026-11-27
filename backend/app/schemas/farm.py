@@ -40,9 +40,8 @@ class GeoJSONPropertiesDTO(BaseModel):
 class GeoJSONFeatureResponseDTO(BaseModel):
     """
     Esquema de Salida formateado según la especificación OGC GeoJSON Feature.
-    Requerido para la respuesta del endpoint GET /producers/{id}/farm.
+    Requerido para la respuesta de los endpoints de carga y consulta de fincas.
     """
     type: str = Field(default="Feature")
     properties: GeoJSONPropertiesDTO
     geometry: Dict[str, Any]
-
