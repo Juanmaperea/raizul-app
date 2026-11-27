@@ -1,30 +1,35 @@
-
-# Gestión de Conexión a PostgreSQL utilizando SQLAlchemy 2.x. Esta archivo ofrece el generador get_db para la inyección de sesiones en endpoints:
+"""
+Configuración del Motor y Sesiones de Base de Datos con SQLAlchemy 2.x.
+Define la Base Declarativa y el generador get_db para inyección de dependencias.
+"""
 from typing import Generator
 from sqlalchemy import create_engine
 from sqlalchemy.orm import declarative_base, sessionmaker, Session
 from app.core.config import settings
 
-# Motor de SQLAlchemy 2.x configurado con pool_pre_ping para verificar la salud de la conexión:
+# Creación del motor SQLAlchemy 2.x
 engine = create_engine(
     settings.DATABASE_URL,
-    pool_pre_ping = True,
-    echo = False
+    pool_pre_ping=True,  # Verifica la conexión activa antes de ejecutar consultas
+    echo=False           # Mantiene limpio el log (cambiar a True para depuración SQL)
 )
 
-# Fábrica de sesiones:
+# Fábrica de sesiones aisladas
 SessionLocal = sessionmaker(
-    autocommit = False,
-    autoflush = False,
-    bind = engine
+    autocommit=False,
+    autoflush=False,
+    bind=engine
 )
 
-# Base Declarativa ORM:
+# Clase Base para entidades ORM
 Base = declarative_base()
 
 
-#Inyector de dependencia para FastAPI. Proporciona una sesión de base de datos aislada por solicitud y la cierra al finalizar:
 def get_db() -> Generator[Session, None, None]:
+    """
+    Generador de sesión de base de datos para FastAPI (Depends).
+    Garantiza una sesión por petición HTTP y su cierre automático en finally.
+    """
     db = SessionLocal()
     try:
         yield db

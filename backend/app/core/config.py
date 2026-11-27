@@ -1,4 +1,7 @@
-# Módulo de Configuración del Backend, donde se lee y valida las variables de entorno utilizando pydantic-settings:
+"""
+Módulo de Configuración del Backend.
+Gestión de variables de entorno centralizada con Pydantic Settings.
+"""
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
