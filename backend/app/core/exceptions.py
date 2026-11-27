@@ -1,6 +1,6 @@
 """
 Módulo de Excepciones Personalizadas del Dominio y Manejo Centralizado de Errores.
-Transforma excepciones de negocio en respuestas HTTP estandarizadas.
+Transforma excepciones de negocio y de validación espacial en respuestas HTTP estandarizadas.
 """
 from fastapi import Request, status
 from fastapi.responses import JSONResponse
@@ -22,8 +22,19 @@ class ProducerNotFoundException(Exception):
         super().__init__(self.message)
 
 
+class InvalidGeoJSONException(Exception):
+    """
+    Excepción lanzada cuando un archivo o estructura GeoJSON falla alguna de las
+    validaciones de formato, topología, límites geográficos o tipo de geometría.
+    Retorna respuesta HTTP 422 Unprocessable Entity.
+    """
+    def __init__(self, message: str):
+        self.message = message
+        super().__init__(self.message)
+
+
 async def producer_already_exists_handler(request: Request, exc: ProducerAlreadyExistsException) -> JSONResponse:
-    """Manejador global de excepción para documentos duplicados (HTTP 409)."""
+    """Manejador global para documento duplicado (HTTP 409 Conflict)."""
     return JSONResponse(
         status_code=status.HTTP_409_CONFLICT,
         content={"detail": exc.message}
@@ -31,8 +42,16 @@ async def producer_already_exists_handler(request: Request, exc: ProducerAlready
 
 
 async def producer_not_found_handler(request: Request, exc: ProducerNotFoundException) -> JSONResponse:
-    """Manejador global de excepción para productor no encontrado (HTTP 404)."""
+    """Manejador global para productor no encontrado (HTTP 404 Not Found)."""
     return JSONResponse(
         status_code=status.HTTP_404_NOT_FOUND,
+        content={"detail": exc.message}
+    )
+
+
+async def invalid_geojson_handler(request: Request, exc: InvalidGeoJSONException) -> JSONResponse:
+    """Manejador global para errores de validación GeoJSON (HTTP 422 Unprocessable Entity)."""
+    return JSONResponse(
+        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
         content={"detail": exc.message}
     )

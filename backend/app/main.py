@@ -9,8 +9,10 @@ from app.api.v1 import api_v1_router
 from app.core.exceptions import (
     ProducerAlreadyExistsException,
     ProducerNotFoundException,
+    InvalidGeoJSONException,
     producer_already_exists_handler,
-    producer_not_found_handler
+    producer_not_found_handler,
+    invalid_geojson_handler
 )
 
 app = FastAPI(
@@ -32,6 +34,7 @@ app.add_middleware(
 # Registrar Manejadores de Excepciones del Dominio
 app.add_exception_handler(ProducerAlreadyExistsException, producer_already_exists_handler)
 app.add_exception_handler(ProducerNotFoundException, producer_not_found_handler)
+app.add_exception_handler(InvalidGeoJSONException, invalid_geojson_handler)
 
 # Incluir el Router v1 de la API
 app.include_router(api_v1_router, prefix=settings.API_V1_STR)
