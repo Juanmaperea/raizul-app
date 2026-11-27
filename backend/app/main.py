@@ -1,11 +1,17 @@
 """
 Punto de Entrada de la Aplicación FastAPI Backend.
-Carga la configuración, registra routers y expone endpoints.
+Carga la configuración, registra routers y manejadores globales de excepciones.
 """
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.api.v1 import api_v1_router
+from app.core.exceptions import (
+    ProducerAlreadyExistsException,
+    ProducerNotFoundException,
+    producer_already_exists_handler,
+    producer_not_found_handler
+)
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
@@ -22,6 +28,10 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Registrar Manejadores de Excepciones del Dominio
+app.add_exception_handler(ProducerAlreadyExistsException, producer_already_exists_handler)
+app.add_exception_handler(ProducerNotFoundException, producer_not_found_handler)
 
 # Incluir el Router v1 de la API
 app.include_router(api_v1_router, prefix=settings.API_V1_STR)

@@ -4,6 +4,7 @@ FROM python:3.12-slim
 # Desactivar escritura de archivos .pyc y forzar salida inmediata en consola:
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
+ENV PYTHONPATH=/app
 
 # Instalar dependencias a nivel de sistema operativo para compilación y utilidades:
 RUN apt-get update && apt-get install -y --no-install-recommends \
