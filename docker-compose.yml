@@ -1,0 +1,72 @@
+version: '3.8'
+
+networks:
+  raizul_network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+    driver: local
+
+services:
+  # Servicio 1: Base de Datos PostgreSQL 15:
+  db:
+    image: postgres:15-alpine
+    container_name: raizul_postgres_db
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-raizul_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-raizul_password_2026}
+      POSTGRES_DB: ${POSTGRES_DB:-raizul_db}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - raizul_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-raizul_user} -d ${POSTGRES_DB:-raizul_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Servicio 2: Backend API (FastAPI + Python 3.12):
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: raizul_fastapi_api
+    restart: always
+    environment:
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-raizul_user}:${POSTGRES_PASSWORD:-raizul_password_2026}@db:5432/${POSTGRES_DB:-raizul_db}
+      PROJECT_NAME: "RAIZUL - API"
+      API_V1_STR: "/api/v1"
+    ports:
+      - "8000:8000"
+    networks:
+      - raizul_network
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    volumes:
+      - ./backend:/app
+
+  # Servicio 3: Frontend Web (React + Vite + Nginx):
+  web:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: raizul_react_web
+    restart: always
+    ports:
+      - "5173:80"
+    networks:
+      - raizul_network
+    depends_on:
+      api:
+        condition: service_healthy
