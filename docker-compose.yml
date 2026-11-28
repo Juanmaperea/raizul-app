@@ -1,15 +1,7 @@
 version: '3.8'
 
-networks:
-  raizul_network:
-    driver: bridge
-
-volumes:
-  postgres_data:
-    driver: local
-
 services:
-  # Servicio 1: Base de Datos PostgreSQL 15:
+  # 1. Servicio de Base de Datos PostgreSQL 15
   db:
     image: postgres:15-alpine
     container_name: raizul_postgres_db
@@ -22,15 +14,16 @@ services:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-    networks:
-      - raizul_network
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-raizul_user} -d ${POSTGRES_DB:-raizul_db}"]
       interval: 5s
       timeout: 5s
       retries: 5
+      start_period: 5s
+    networks:
+      - raizul_network
 
-  # Servicio 2: Backend API (FastAPI + Python 3.12):
+  # 2. Servicio de Backend FastAPI + Alembic
   api:
     build:
       context: ./backend
@@ -38,35 +31,54 @@ services:
     container_name: raizul_fastapi_api
     restart: always
     environment:
-      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-raizul_user}:${POSTGRES_PASSWORD:-raizul_password_2026}@db:5432/${POSTGRES_DB:-raizul_db}
-      PROJECT_NAME: "RAIZUL - API"
-      API_V1_STR: "/api/v1"
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg2://raizul_user:raizul_password_2026@db:5432/raizul_db}
+      PROJECT_NAME: ${PROJECT_NAME:-RAIZUL - Sistema de Delimitación Predial}
+      API_V1_STR: ${API_V1_STR:-/api/v1}
     ports:
       - "8000:8000"
-    networks:
-      - raizul_network
     depends_on:
       db:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      test: ["CMD-SHELL", "curl -f http://localhost:8000/api/v1/health || exit 1"]
       interval: 10s
       timeout: 5s
-      retries: 3
-    volumes:
-      - ./backend:/app
+      retries: 5
+      start_period: 10s
+    networks:
+      - raizul_network
 
-  # Servicio 3: Frontend Web (React + Vite + Nginx):
+  # 3. Servicio de Frontend React + Vite + Leaflet
   web:
     build:
       context: ./frontend
       dockerfile: Dockerfile
     container_name: raizul_react_web
     restart: always
+    environment:
+      VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8000/api/v1}
     ports:
-      - "5173:80"
-    networks:
-      - raizul_network
+      - "5173:5173"
     depends_on:
       api:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:5173 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    networks:
+      - raizul_network
+
+# Red Interna Aislada
+networks:
+  raizul_network:
+    name: raizul_network
+    driver: bridge
+
+# Volumen Persistente para PostgreSQL
+volumes:
+  postgres_data:
+    name: raizul_postgres_data
+    driver: local
